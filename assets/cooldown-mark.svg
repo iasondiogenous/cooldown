@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Cooldown mark: lowercase c sharing the exact circle of a lowercase d. green and coral from the first logo. -->
+  <g transform="translate(-75.5 -21.8)" fill="none" stroke-linecap="round">
+    <circle cx="560" cy="590" r="170" stroke="#2D6E60" stroke-width="92"/>
+    <path d="M730 250 L730 760" stroke="#2D6E60" stroke-width="92"/>
+    <path d="M680.2 469.8 A170 170 0 1 0 680.2 710.2" stroke="#E07A5F" stroke-width="92"/>
+  </g>
+</svg>
