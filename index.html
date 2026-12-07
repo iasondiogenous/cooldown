@@ -21,33 +21,108 @@
       <div class="notif-body" id="notif-body">Your stretch routine is ready.</div>
     </div>
 
+    <!-- DEMO START: pick which experience to show -->
+    <section class="screen start-screen" id="screen-start" hidden>
+      <div class="st-brand">
+        <img class="st-logo" src="assets/cooldown-mark.svg" alt="" width="96" height="96">
+        <h1 class="st-name">Cooldown</h1>
+        <p class="st-tag">Stretch smarter after every workout.</p>
+      </div>
+      <div class="st-choices">
+        <p class="st-eyebrow">Demo · choose a view</p>
+        <button class="st-choice" id="st-new">
+          <span class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M19 3v6M16 6h6"/></svg></span>
+          <span><strong>First-time user</strong><span>See setup from the very start.</span></span>
+          <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button class="st-choice" id="st-return">
+          <span class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M15.5 17.5l2 2 4-4"/></svg></span>
+          <span><strong>Returning user</strong><span>A sample profile with a 4-day streak. A run just finished.</span></span>
+          <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+
     <!-- WELCOME (first visit) -->
     <section class="screen welcome hero" id="screen-welcome" hidden>
       <div class="wl-step" id="wl-1">
-        <img class="wl-logo" src="assets/cooldown-mark.svg" alt="" width="84" height="84">
-        <div class="wl-brand">Cooldown</div>
+        <div class="wl-brandrow"><img class="wl-logo" src="assets/cooldown-mark.svg" alt="" width="44" height="44"><span class="wl-brand">Cooldown</span></div>
         <h1 class="wl-h">Your workout’s done.<br>Your cooldown is ready.</h1>
-        <p class="wl-sub">A guided stretch routine built for the exact muscles you just worked, in 5, 10 or 15 minutes.</p>
-        <ol class="wl-how">
-          <li><span class="wl-n">1</span><div><strong>Finish a workout</strong><span>Cooldown notices when it ends.</span></div></li>
-          <li><span class="wl-n">2</span><div><strong>Get a tailored routine</strong><span>Built around the muscles you used.</span></div></li>
-          <li><span class="wl-n">3</span><div><strong>Follow along</strong><span>Animated demos, timers and voice cues.</span></div></li>
-        </ol>
+        <p class="wl-sub">Guided stretches for the exact muscles you just worked, in 5, 10 or 15 minutes.</p>
+        <div class="wl-demo" aria-hidden="true">
+          <div class="wl-demo-fig" id="wl-demo-fig"></div>
+          <div class="wl-demo-info">
+            <span class="wl-demo-phase">Hold</span>
+            <strong id="wl-demo-name">Standing quad stretch</strong>
+            <span class="wl-demo-time"><b id="wl-demo-sec">24</b> sec · 3 of 8</span>
+          </div>
+        </div>
+        <ul class="wl-points">
+          <li>Built around the workout you just did</li>
+          <li>Animated demos, timers and voice cues</li>
+          <li>Streaks to keep you coming back</li>
+        </ul>
         <div class="wl-cta">
           <button class="btn primary big" id="wl-start">Get started</button>
-          <button class="btn ghost big" id="wl-try">Try a 2-minute cooldown</button>
-          <button class="link-btn center wl-tight" data-open-tight>Or tap where you’re tight</button>
+          <button class="link-btn center wl-try" id="wl-try">Or try a 2-minute cooldown first</button>
         </div>
       </div>
       <div class="wl-step" id="wl-2" hidden>
         <header class="top">
-          <button class="icon-btn" id="wl-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <span></span><span></span>
+          <button class="icon-btn" data-wl-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="step-label">Step 1 of 3</span>
+          <span></span>
         </header>
+        <div class="wl-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
         <h1 class="page-h">What do you usually do?</h1>
         <p class="muted wl-note">Pick everything that applies. Your cooldowns will be tailored to them.</p>
         <div class="wl-grid" id="wl-grid"></div>
-        <div class="sticky-cta"><button class="btn primary big" id="wl-done" disabled>Pick at least one</button></div>
+        <div class="sticky-cta"><button class="btn primary big" id="wl-next" disabled>Pick at least one</button></div>
+      </div>
+      <div class="wl-step" id="wl-3" hidden>
+        <header class="top">
+          <button class="icon-btn" data-wl-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="step-label">Step 2 of 3</span>
+          <span></span>
+        </header>
+        <div class="wl-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
+        <h1 class="page-h">How long can you stretch?</h1>
+        <p class="muted wl-note">This is your usual length. You can change it before any routine.</p>
+        <div class="time-list" role="radiogroup" aria-label="Usual routine length" id="wl-time">
+          <button role="radio" data-min="5"><span class="t-min">5 min</span><span class="t-sub">The essentials</span></button>
+          <button role="radio" data-min="10"><span class="t-min">10 min</span><span class="t-sub">Recommended</span></button>
+          <button role="radio" data-min="15"><span class="t-min">15 min</span><span class="t-sub">Full cooldown, longer holds</span></button>
+        </div>
+        <label class="card toggle wl-voice">
+          <span><strong>Voice cues</strong><span class="muted small">Spoken cues so you don’t have to watch the screen.</span></span>
+          <input type="checkbox" id="wl-voice">
+        </label>
+        <div class="sticky-cta"><button class="btn primary big" id="wl-next2">Continue</button></div>
+      </div>
+      <div class="wl-step" id="wl-4" hidden>
+        <header class="top">
+          <button class="icon-btn" data-wl-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="step-label">Step 3 of 3</span>
+          <span></span>
+        </header>
+        <div class="wl-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <h1 class="page-h">You’re all set.</h1>
+        <p class="wl-summary" id="wl-summary"></p>
+        <div class="card wl-path">
+          <h2 class="wl-q">Just finished a workout?</h2>
+          <p class="muted small">Pick it and we’ll build your first cooldown now.</p>
+          <div class="wl-finished" id="wl-finished"></div>
+        </div>
+        <div class="wl-or" aria-hidden="true"><span>or</span></div>
+        <div class="card wl-path tight-card">
+          <div class="tc-text">
+            <h2 class="wl-q">Feeling tight somewhere?</h2>
+            <p class="muted small">Tap the spot. We’ll build a routine for it, no workout needed.</p>
+            <span class="tc-hint" aria-hidden="true">Tap a muscle →</span>
+          </div>
+          <div class="tc-map" id="wl-tight-map"></div>
+        </div>
+        <button class="link-btn center wl-later" id="wl-later">Not now, just show me around</button>
       </div>
     </section>
 
@@ -78,7 +153,7 @@
     <!-- TODAY -->
     <section class="screen" id="screen-today" data-nav>
       <header class="top">
-        <h1 class="brand">Cooldown</h1>
+        <div class="greet"><span class="greet-hi" id="greet-hi">Good evening</span><h1 class="brand">Cooldown</h1></div>
         <div class="top-actions">
           <span class="streak-pill" id="streak-pill"></span>
           <button class="voice-chip" id="today-voice" aria-pressed="false">
@@ -89,7 +164,6 @@
       </header>
 
       <div id="today-pending" class="flow">
-        <div class="step-label">Step 1 of 2</div>
         <div class="card detect">
           <div class="eyebrow">Workout detected</div>
           <div class="hero-line" id="hero-line"></div>
@@ -102,15 +176,12 @@
               <div class="pv-num" id="worked-list"></div>
             </div>
           </div>
+          <button class="btn primary big" id="btn-continue">See my 10-min cooldown</button>
+          <div class="detect-links">
+            <button class="link-btn" id="btn-length">Change length</button>
+            <button class="link-btn" id="btn-change" aria-haspopup="dialog">Not right?</button>
+          </div>
         </div>
-        <button class="link-btn center" id="btn-change" aria-haspopup="dialog">Not right?</button>
-        <div class="flow-cta">
-          <button class="btn primary big" id="btn-continue">Continue</button>
-        </div>
-        <button class="tight-entry" data-open-tight>
-          <span class="te-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v7M8 10l4-1.5 4 1.5M12 14.5l-3 6M12 14.5l3 6"/><circle cx="17.5" cy="12.5" r="3" class="te-spot"/></svg></span>
-          <span><strong>Feeling tight somewhere?</strong><span class="muted small">Tap the spot, get a routine for it.</span></span>
-        </button>
       </div>
 
       <div id="today-clear" hidden>
@@ -119,17 +190,39 @@
             <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
           </div>
           <h2 id="clear-title">You’re stretched out.</h2>
-          <p class="muted">Your next routine is built automatically when your next workout ends.</p>
+          <p class="clear-stats" id="clear-stats"></p>
+          <p class="muted small" id="clear-sub">Your next routine is built automatically when your next workout ends.</p>
         </div>
-        <button class="tight-entry big" data-open-tight>
-          <span class="te-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v7M8 10l4-1.5 4 1.5M12 14.5l-3 6M12 14.5l3 6"/><circle cx="17.5" cy="12.5" r="3" class="te-spot"/></svg></span>
-          <span><strong>Feeling tight somewhere?</strong><span class="muted small">Tap the spot on a body map and get a routine for it. No workout needed.</span></span>
-        </button>
-        <div class="card demo-box">
-          <div class="eyebrow">Prototype</div>
-          <p class="muted small">There’s no live Health sync in this web prototype. Pick a workout to pretend one just finished.</p>
-          <div class="chip-row" id="sim-chips"></div>
+      </div>
+
+      <p class="streak-nudge" id="streak-nudge" hidden></p>
+
+      <div class="card tight-card">
+        <div class="tc-text">
+          <div class="eyebrow">Body check</div>
+          <h2 class="tc-h">Feeling tight somewhere?</h2>
+          <p class="muted small">Tap the spot on the body. We’ll build a routine for it. No workout needed.</p>
+          <span class="tc-hint" aria-hidden="true">Tap a muscle →</span>
         </div>
+        <div class="tc-map" id="today-tight-map"></div>
+        <button class="link-btn tc-list" data-open-tight>Pick from a list instead</button>
+      </div>
+
+      <div class="card week compact" id="today-week" aria-label="This week"></div>
+
+      <button class="quick-tile wide" id="btn-quick-reset">
+        <span class="te-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></span>
+        <span><strong>2-minute reset</strong><span class="muted small">Three stretches, no workout needed.</span></span>
+      </button>
+
+      <div class="card demo-box" id="today-sim">
+        <div class="eyebrow">Prototype</div>
+        <p class="muted small">There’s no live Health sync in this web prototype. Pick a workout to pretend one just finished.</p>
+        <div class="chip-row" id="sim-chips"></div>
+        <details class="sim-more">
+          <summary>More workouts</summary>
+          <div class="chip-row" id="sim-chips-more"></div>
+        </details>
       </div>
     </section>
 
@@ -139,7 +232,7 @@
         <button class="icon-btn" id="btn-time-back" aria-label="Back">
           <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
         </button>
-        <span class="step-label">Step 2 of 2</span>
+        <span class="step-label">Routine length</span>
         <span></span>
       </header>
       <h1 class="page-h">How much time do you have?</h1>
@@ -288,6 +381,7 @@
           <input type="checkbox" id="set-voice">
         </label>
         <button class="link-btn danger" id="btn-reset">Reset all data</button>
+        <button class="link-btn" id="btn-demo-start">Back to demo start</button>
       </div>
     </section>
 

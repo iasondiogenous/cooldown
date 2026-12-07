@@ -142,7 +142,7 @@ function announce(text) { $('sr-announce').textContent = text; }
 
 /* ---------- Navigation ---------- */
 
-const SCREENS = ['welcome', 'tight', 'today', 'time', 'routine', 'player', 'done', 'library', 'detail', 'progress'];
+const SCREENS = ['start', 'welcome', 'tight', 'today', 'time', 'routine', 'player', 'done', 'library', 'detail', 'progress'];
 let current = 'today';
 function show(name) {
   SCREENS.forEach((n) => { $('screen-' + n).hidden = n !== name; });
@@ -233,7 +233,7 @@ function dayStatus(d) {
   return 'none';
 }
 
-function renderWeek() {
+function weekCells() {
   const labels = { done: 'stretched', skipped: 'skipped', partial: 'ended early', none: 'no workout' };
   const cells = [];
   for (let i = 6; i >= 0; i--) {
@@ -244,6 +244,9 @@ function renderWeek() {
     const full = d.toLocaleDateString(undefined, { weekday: 'long' });
     cells.push(`<li class="day ${st}${i === 0 ? ' today' : ''}" aria-label="${full}: ${labels[st]}"><span class="dot" aria-hidden="true"></span><span class="dname" aria-hidden="true">${name}</span></li>`);
   }
+  return `<ol class="week-row">${cells.join('')}</ol>`;
+}
+function renderWeek() {
   const s = streak();
   const week = state.history.filter((h) => Date.now() - h.date < 7 * 86400000);
   const skipped = week.filter((h) => !h.completed).length;
@@ -252,13 +255,32 @@ function renderWeek() {
       <span class="eyebrow">Last 7 days</span>
       <span class="muted small">${skipped ? `${skipped} skipped or ended early` : 'Nothing skipped'}</span>
     </div>
-    <ol class="week-row">${cells.join('')}</ol>
+    ${weekCells()}
     <div class="week-legend muted small"><span><i class="lg done"></i>Stretched</span><span><i class="lg skipped"></i>Skipped</span><span><i class="lg partial"></i>Ended early</span></div>`;
   const pill = $('streak-pill');
   pill.textContent = s === 1 ? '1-day streak' : `${s}-day streak`;
   pill.classList.toggle('zero', s === 0);
 }
-
+/* Today's compact week strip, plus the streak nudge above it. */
+function renderTodayWeek() {
+  const s = streak();
+  const doneToday = dayStatus(new Date()) === 'done';
+  let daysDone = 0;
+  for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); if (dayStatus(d) === 'done') daysDone++; }
+  $('today-week').innerHTML = `
+    <div class="week-head">
+      <span class="eyebrow">This week</span>
+      <span class="muted small">${daysDone} of 7 days stretched</span>
+    </div>
+    ${weekCells()}`;
+  const nudge = $('streak-nudge');
+  nudge.hidden = !(s > 0 && !doneToday);
+  nudge.textContent = `Stretch today to keep your ${s}-day streak.`;
+}
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
 function renderVoiceChip() {
   const on = state.settings.voice;
   $('today-voice').setAttribute('aria-pressed', String(on));
@@ -280,11 +302,20 @@ function renderToday() {
   const p = state.pending;
   $('today-pending').hidden = !p;
   $('today-clear').hidden = !!p;
+  $('today-sim').hidden = !!p;
+  $('greet-hi').textContent = greeting();
   renderWeek();
+  renderTodayWeek();
+  renderMiniTightMap($('today-tight-map'), openTightWith);
   renderVoiceChip();
   if (!p) {
     const last = state.history[state.history.length - 1];
-    $('clear-title').textContent = last && last.skipped ? 'Last routine was skipped.' : last && !last.completed ? 'Routine ended early.' : 'You’re stretched out.';
+    const week = state.history.filter((h) => h.completed && Date.now() - h.date < 7 * 86400000);
+    const mins = week.reduce((n, h) => n + (h.minutes || 0), 0);
+    $('clear-title').textContent = !last ? 'Ready when you are.' : last.skipped ? 'Last routine was skipped.' : !last.completed ? 'Routine ended early.' : 'You’re stretched out.';
+    $('clear-stats').hidden = !week.length;
+    $('clear-stats').textContent = `${week.length} ${week.length === 1 ? 'cooldown' : 'cooldowns'} · ${mins} min this week`;
+    $('clear-sub').textContent = last ? 'Your next routine is built automatically when your next workout ends.' : 'Finish a workout and your first routine builds itself.';
     renderSimChips();
     return;
   }
@@ -294,7 +325,8 @@ function renderToday() {
   $('detect-icon').innerHTML = workoutIcon(p.workout);
   $('detect-meta').textContent = `${p.duration} min · ended ${minutesAgo(p.endedAt)} · from Health`;
   $('btn-change').textContent = `Not ${/^[aeiou]/i.test(w.noun) ? 'an' : 'a'} ${w.noun}?`;
-  // Step 1 shows the muscles this workout loaded hardest.
+  $('btn-continue').textContent = `See my ${state.settings.minutes}-min cooldown`;
+  // The card shows the muscles this workout loaded hardest.
   const worked = Object.entries(w.load).sort((a, b) => b[1] - a[1]).map(([m]) => m);
   $('worked-list').textContent = `Mostly your ${listText(worked.slice(0, 4).map((m) => MUSCLES[m].toLowerCase()))}. Your cooldown will focus here.`;
   renderMuscleMap($('worked-map'), worked.filter((m) => w.load[m] >= 2));
@@ -369,19 +401,22 @@ document.addEventListener('keydown', (e) => {
 });
 
 function renderSimChips() {
-  const row = $('sim-chips');
-  row.innerHTML = '';
   const mine = (state.settings.activities || []).filter((k) => WORKOUTS[k]);
-  const keys = [...mine, ...Object.keys(WORKOUTS).filter((k) => !mine.includes(k))];
-  for (const key of keys) {
-    const w = WORKOUTS[key];
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.innerHTML = `${workoutIcon(key)}<span></span>`;
-    b.lastChild.textContent = w.label;
-    b.addEventListener('click', () => simulateWorkout(key));
-    row.append(b);
-  }
+  const rest = Object.keys(WORKOUTS).filter((k) => !mine.includes(k));
+  const fill = (row, keys) => {
+    row.innerHTML = '';
+    for (const key of keys) {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.innerHTML = `${workoutIcon(key)}<span></span>`;
+      b.lastChild.textContent = WORKOUTS[key].label;
+      b.addEventListener('click', () => simulateWorkout(key));
+      row.append(b);
+    }
+  };
+  fill($('sim-chips'), mine.length ? mine : rest);
+  fill($('sim-chips-more'), mine.length ? rest : []);
+  document.querySelector('.sim-more').hidden = !mine.length;
 }
 
 /* Single seam for workout detection. The prototype simulates it; a real source
@@ -535,7 +570,14 @@ $('swap-sheet').addEventListener('click', (e) => { if (e.target === $('swap-shee
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSwap(); });
 
 $('btn-routine-back').addEventListener('click', () => show((routine && routine.back) || 'time'));
-$('btn-continue').addEventListener('click', () => show('time'));
+$('btn-continue').addEventListener('click', () => {
+  routine = buildRoutine(state.pending.workout, state.settings.minutes);
+  routine.back = 'today';
+  renderRoutine();
+  show('routine');
+});
+$('btn-length').addEventListener('click', () => show('time'));
+$('btn-quick-reset').addEventListener('click', startQuickTry);
 $('btn-time-back').addEventListener('click', () => show('today'));
 $('btn-start').addEventListener('click', () => startPlayer(routine));
 
@@ -1037,15 +1079,53 @@ $('btn-tight-go').addEventListener('click', () => {
   show('routine');
 });
 document.querySelectorAll('[data-open-tight]').forEach((b) => b.addEventListener('click', () => show('tight')));
+/* Tapping a muscle on a mini map (Today, end of setup) opens the tight screen with that spot picked. */
+function openTightWith(m) {
+  tightPicks = [m];
+  show('tight');
+}
+function renderMiniTightMap(container, onPick) {
+  renderMuscleMap(container, [], { onToggle: onPick });
+  container.querySelector('svg').setAttribute('aria-hidden', 'true');
+}
 
 /* ---------- Welcome (first visit) ---------- */
 
+const WL_STEPS = 4;
+let wlDemo = null;
 function welcomeStep(n) {
-  $('wl-1').hidden = n !== 1;
-  $('wl-2').hidden = n !== 2;
+  for (let i = 1; i <= WL_STEPS; i++) $('wl-' + i).hidden = i !== n;
   $('screen-welcome').classList.toggle('hero', n === 1);
+  if (n === 1) startWelcomeDemo(); else stopWelcomeDemo();
   if (n === 2) renderWelcomeGrid();
+  if (n === 3) renderWelcomeTime();
+  if (n === 4) renderWelcomeReady();
+  $('screen-welcome').dataset.step = n;
   window.scrollTo(0, 0);
+}
+/* Step 1: a small live preview of the player, using the real stretch figure. */
+const WL_DEMO = ['quad', 'lunge', 'chest'];
+function startWelcomeDemo() {
+  if (!wlDemo) wlDemo = { fig: new StretchFigure($('wl-demo-fig')), i: 0, timer: null };
+  const showDemo = () => {
+    const st = STRETCHES.find((x) => x.id === WL_DEMO[wlDemo.i % WL_DEMO.length]);
+    wlDemo.fig.set(st);
+    wlDemo.fig.play();
+    $('wl-demo-name').textContent = st.name;
+    wlDemo.sec = 30;
+  };
+  showDemo();
+  clearInterval(wlDemo.timer);
+  wlDemo.timer = setInterval(() => {
+    wlDemo.sec -= 1;
+    if (wlDemo.sec <= 22) { wlDemo.i += 1; showDemo(); }
+    $('wl-demo-sec').textContent = wlDemo.sec;
+  }, 1000);
+}
+function stopWelcomeDemo() {
+  if (!wlDemo) return;
+  clearInterval(wlDemo.timer);
+  wlDemo.fig.stop && wlDemo.fig.stop();
 }
 function renderWelcomeGrid() {
   const grid = $('wl-grid');
@@ -1061,20 +1141,52 @@ function renderWelcomeGrid() {
       const cur = state.settings.activities || [];
       state.settings.activities = cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key];
       b.setAttribute('aria-pressed', String(state.settings.activities.includes(key)));
-      updateWelcomeDone();
+      updateWelcomeNext();
     });
     grid.append(b);
   }
-  updateWelcomeDone();
+  updateWelcomeNext();
 }
-function updateWelcomeDone() {
+function updateWelcomeNext() {
   const n = (state.settings.activities || []).length;
-  $('wl-done').disabled = !n;
-  $('wl-done').textContent = n ? 'Build my first cooldown' : 'Pick at least one';
+  $('wl-next').disabled = !n;
+  $('wl-next').textContent = n ? 'Continue' : 'Pick at least one';
+}
+function renderWelcomeTime() {
+  document.querySelectorAll('#wl-time button').forEach((b) => {
+    b.setAttribute('aria-checked', String(Number(b.dataset.min) === state.settings.minutes));
+  });
+  $('wl-voice').checked = state.settings.voice;
+}
+function renderWelcomeReady() {
+  const acts = state.settings.activities.map((k) => WORKOUTS[k].label);
+  const list = acts.length > 3 ? `${acts.slice(0, 3).join(', ')} +${acts.length - 3} more` : acts.join(', ');
+  $('wl-summary').textContent = `${list} · ${state.settings.minutes} min · voice ${state.settings.voice ? 'on' : 'off'}`;
+  const box = $('wl-finished');
+  box.innerHTML = '';
+  for (const key of state.settings.activities) {
+    const b = document.createElement('button');
+    b.className = 'wl-opt';
+    b.innerHTML = `${workoutIcon(key)}<span></span>`;
+    b.lastChild.textContent = WORKOUTS[key].label;
+    b.addEventListener('click', () => finishWelcome(key));
+    box.append(b);
+  }
+  renderMiniTightMap($('wl-tight-map'), (m) => { finishWelcome(null, true); openTightWith(m); });
+}
+function finishWelcome(workoutKey, stay) {
+  state.settings.onboarded = true;
+  save();
+  stopWelcomeDemo();
+  if (stay) return;
+  if (!workoutKey) return show('today');
+  // In the real app this comes from Health/Strava. Here the user tells us what they just did.
+  onWorkoutDetected({ workout: workoutKey, duration: 35 + Math.round(Math.random() * 20), endedAt: Date.now() - 2 * 60000 });
 }
 /* The 2-minute taster: one stretch each for chest & shoulders, legs and back, no setup needed. */
 const QUICK_TRY = ['chest', 'downdog', 'child'];
 function startQuickTry() {
+  stopWelcomeDemo();
   const stretches = QUICK_TRY.map((id) => STRETCHES.find((x) => x.id === id));
   routine = { workout: 'hiit', minutes: 2, hold: 30, stretches, quick: true };
   routine.total = routineTotal(routine);
@@ -1083,19 +1195,51 @@ function startQuickTry() {
 }
 $('wl-start').addEventListener('click', () => welcomeStep(2));
 $('wl-try').addEventListener('click', startQuickTry);
-$('wl-back').addEventListener('click', () => welcomeStep(1));
-$('wl-done').addEventListener('click', () => {
-  const first = state.settings.activities[0];
-  state.settings.onboarded = true;
+document.querySelectorAll('[data-wl-back]').forEach((b) => b.addEventListener('click', () => welcomeStep(Number($('screen-welcome').dataset.step) - 1)));
+$('wl-next').addEventListener('click', () => welcomeStep(3));
+$('wl-time').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.settings.minutes = Number(b.dataset.min);
   save();
-  // In the real app this comes from Health/Strava. Here we pretend their usual workout just ended.
-  onWorkoutDetected({ workout: first, duration: 35 + Math.round(Math.random() * 20), endedAt: Date.now() - 2 * 60000 });
+  renderWelcomeTime();
 });
+$('wl-voice').addEventListener('change', (e) => { state.settings.voice = e.target.checked; save(); renderVoiceChip(); });
+$('wl-next2').addEventListener('click', () => welcomeStep(4));
+$('wl-later').addEventListener('click', () => finishWelcome(null));
+
+/* ---------- Demo start: first-time vs returning ---------- */
+
+/* A believable returning user: picked workouts, 4-day streak, one skip earlier in the week. */
+function demoReturningState() {
+  const s = defaultState();
+  s.settings = { ...s.settings, onboarded: true, minutes: 10, voice: false, activities: ['run', 'cycle', 'strength'] };
+  const day = 86400000;
+  const at = (daysAgo) => Date.now() - daysAgo * day - 2 * 3600000;
+  const done = (daysAgo, workout, stretches) => ({ date: at(daysAgo), workout, minutes: 10, stretches, completed: true, pct: 100 });
+  s.history = [
+    { date: at(6), workout: 'run', minutes: 10, stretches: 0, completed: false, skipped: true, pct: 0 },
+    done(4, 'run', 8), done(3, 'strength', 7), done(2, 'cycle', 8), done(1, 'run', 8),
+  ];
+  return s;
+}
+$('st-new').addEventListener('click', () => {
+  state = defaultState();
+  save();
+  show('welcome');
+  welcomeStep(1);
+});
+$('st-return').addEventListener('click', () => {
+  state = demoReturningState();
+  save();
+  onWorkoutDetected({ workout: 'run', duration: 42, endedAt: Date.now() - 3 * 60000 });
+});
+$('btn-demo-start').addEventListener('click', () => show('start'));
 
 /* ---------- Boot ---------- */
 
 expireStalePending();
-if (state.settings.onboarded) show('today'); else { show('welcome'); welcomeStep(1); }
+show('start'); // demo build: always open on the first-time / returning chooser
 if (state.pending && (firstRun || Date.now() - state.pending.endedAt < 15 * 60000)) {
   setTimeout(() => state.pending && notify(`${WORKOUTS[state.pending.workout].label} finished`, `Your ${state.settings.minutes}-min cooldown is ready.`), 600);
 }
